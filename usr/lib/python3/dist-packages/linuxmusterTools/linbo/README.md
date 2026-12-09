@@ -394,6 +394,11 @@ place an already prepared INF driver payload next to that file. Profile
 updates change only `match.conf` and leave those payload files untouched. This
 manager does not upload, extract, inspect or publish the payload yet.
 
+Entries of `/srv/linbo/drivers` that start with a dot belong to the manager
+(lock, deletion quarantine). Files next to the profiles, such as a README, are
+not profiles and are left out; clients only fetch the profile directories a
+dispatcher names.
+
 ### Image assignments
 
 Each `LinboImageGroup` delegates its optional `image.conf` assignments and
@@ -427,6 +432,29 @@ images.unassign_driver_profile("lenovo-21l4")
 
 These public manager methods resolve the named `LinboImageGroup` and delegate
 the image-specific work to its bound `WindowsDrivers` object.
+
+The image operations of `LinboImageManager` keep the assignments in step,
+as clients find the dispatcher by the image name:
+
+- `rename()` moves the assignments and the dispatcher to the new name. It
+  checks first that no profile is assigned to the new name yet, that the new
+  name suits the driver runtime, that no hook written by hand holds the new
+  dispatcher name and that every profile is readable; otherwise it raises
+  `RuntimeError` and changes nothing. These checks run before the profile
+  lock is taken: a profile assigned to an image without profiles while that
+  image is being renamed stays with the old name. If the assignments cannot
+  follow after the image has moved, `DriverAssignmentError` says which
+  profiles still have to be assigned to the new name. A
+  `<image>.driverpostsync` written by hand is not renamed with the image: it
+  keeps the old name, and no client runs it any more.
+- `duplicate()` does not copy the dispatcher: a profile belongs to one
+  image, so the copy gets no drivers.
+- `delete()` of a whole image removes the assignments to it. The profiles and
+  their driver files stay. A profile whose `image.conf` cannot be read may
+  name any image: as long as it exists, every delete of a whole image
+  deletes the image and then raises `DriverAssignmentError` naming that
+  profile. Deleting a backup (`date`) or the differential image (`diff`)
+  keeps the assignments.
 
 The former standalone package's flat `image = win11` form remains readable for
 upgrades and is rewritten in the canonical form by the next assignment.
