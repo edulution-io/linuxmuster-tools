@@ -40,3 +40,26 @@ def test_a_missing_directory_still_fails(tmp_path):
     with pytest.raises(FileNotFoundError):
         with LMNFile(str(tmp_path / 'missing' / 'devices.csv'), 'w', fieldnames=FIELDS) as csv_file:
             csv_file.write([])
+
+
+@pytest.mark.parametrize('mode', ['r', 'w'])
+def test_a_dangling_symlink_is_kept(tmp_path, mode):
+    link = tmp_path / 'agy.devices.csv'
+    link.symlink_to(tmp_path / 'missing.csv')
+    with pytest.raises(FileNotFoundError):
+        with LMNFile(str(link), mode, fieldnames=FIELDS) as csv_file:
+            csv_file.write([{'room': 'r1', 'hostname': 'pc01'}])
+    assert link.is_symlink()
+    assert [p.name for p in tmp_path.iterdir()] == ['agy.devices.csv']
+
+
+@pytest.mark.parametrize('mode', ['r', 'w'])
+def test_other_errors_of_the_path_are_kept(tmp_path, mode):
+    (tmp_path / 'dir.csv').mkdir()
+    with pytest.raises(IsADirectoryError):
+        with LMNFile(str(tmp_path / 'dir.csv'), mode, fieldnames=FIELDS):
+            pass
+    (tmp_path / 'file').write_text('')
+    with pytest.raises(NotADirectoryError):
+        with LMNFile(str(tmp_path / 'file' / 'devices.csv'), mode, fieldnames=FIELDS):
+            pass

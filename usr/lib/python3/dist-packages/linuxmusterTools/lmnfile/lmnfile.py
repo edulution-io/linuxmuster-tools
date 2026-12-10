@@ -2,7 +2,6 @@
 Classes definitions to read, parse and save config files.
 """
 
-import errno
 import os
 import os.path
 import logging
@@ -293,14 +292,15 @@ class CSVLoader(LMNFile):
 
     def __enter__(self):
         self.fix_bom()
-        if os.path.isfile(self.file):
+        try:
             self.opened = open(self.file, 'r', encoding=self.encoding)
-        elif self.mode.startswith('w'):
-            # A new file, e.g. the first devices.csv of a new school: write()
-            # creates it
+        except FileNotFoundError:
+            # A new file, e.g. the first devices.csv of a new school, is
+            # created by write(). Not through a dangling symlink: write()
+            # would replace the link with a regular file.
+            if not self.mode.startswith('w') or os.path.islink(self.file):
+                raise
             self.opened = None
-        else:
-            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), self.file)
         # Physical line number of each row read(), 1-based and parallel to
         # it. A HEADERS marker produces no row, so the two would otherwise
         # drift apart, and a caller reporting an error has no way back to
