@@ -2,6 +2,7 @@
 Classes definitions to read, parse and save config files.
 """
 
+import errno
 import os
 import os.path
 import logging
@@ -292,7 +293,14 @@ class CSVLoader(LMNFile):
 
     def __enter__(self):
         self.fix_bom()
-        self.opened = open(self.file, 'r', encoding=self.encoding)
+        if os.path.isfile(self.file):
+            self.opened = open(self.file, 'r', encoding=self.encoding)
+        elif self.mode.startswith('w'):
+            # A new file, e.g. the first devices.csv of a new school: write()
+            # creates it
+            self.opened = None
+        else:
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), self.file)
         # Physical line number of each row read(), 1-based and parallel to
         # it. A HEADERS marker produces no row, so the two would otherwise
         # drift apart, and a caller reporting an error has no way back to
@@ -302,7 +310,7 @@ class CSVLoader(LMNFile):
             # Removing leading and trailing spaces for all fields
             trim = []
             headers_found = False
-            for line_number, line in enumerate(self.opened, start=1):
+            for line_number, line in enumerate(self.opened or (), start=1):
 
                 if not headers_found and HEADER_MARKER in line:
                     # Only the first HEADERS marker will be used
@@ -365,7 +373,7 @@ class CSVLoader(LMNFile):
                     f.write(first_field + '\n')
                 else:
                     writer.writerow(elt)
-        if not same_content(tmp, self.file):
+        if not os.path.isfile(self.file) or not same_content(tmp, self.file):
             self.backup()
             os.rename(tmp, self.file)
         else:
