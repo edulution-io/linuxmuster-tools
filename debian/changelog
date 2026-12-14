@@ -1,3 +1,32 @@
+linuxmuster-tools7 (1:7.4.22~edu) lmn74; urgency=medium
+
+  * [schools] New module schools.create_school(): creates the share (local
+    or as DFS link to a fileserver), runs sophomorix-postinst, adds the
+    school to SCHOOLS= of sophomorix.conf and runs sophomorix-school
+    --create. One creation at a time, an existing school is refused unless
+    exist_ok is set.
+  * [lmnfile] A CSV file that does not exist yet can be written: the first
+    devices.csv of a new school could not be saved ("No such file or
+    directory").
+  * [lmnfile] Writes with the same size and mtime are no longer dropped.
+  * [settings] School settings, custom fields, quotas, administrator and
+    bind user accounts and subnet checks for the new API endpoints, with
+    ETag checks against concurrent changes.
+  * [security] Empty passwords are refused, linbo-remote arguments are
+    checked, account state is read for disabled and locked accounts.
+  * [linbo] Own LINBO hardware groups per school (<school>__<group>).
+  * [linbo] History of the linbo-remote runs.
+  * [linbo] Windows driver profiles: matching of client models, the driver
+    status reported by the clients, and assignments that follow an image
+    rename, duplicate or delete (DriverAssignmentError if they can not).
+  * [linbo] Deleting an image backup for a date it does not have is
+    refused instead of deleting the whole image.
+  * [linbo] Broken images are skipped in the manifest; devices without a
+    password are accepted.
+  * [groups] An lmngroup can take schoolclasses and projects as members.
+
+ -- Lukas Lukic-Spitznagel <lukas.spitznagel@netzint.de>  Mon, 14 Dec 2026 12:43:03 +0100
+
 linuxmuster-tools7 (1:7.4.21~edu) lmn74; urgency=high
 
   * Merge upstream 7.4.21 (security release). Upstream notes:
