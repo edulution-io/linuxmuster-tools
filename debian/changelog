@@ -21,8 +21,9 @@ linuxmuster-tools7 (1:7.4.22~edu) lmn74; urgency=medium
     rename, duplicate or delete (DriverAssignmentError if they can not).
   * [linbo] Deleting an image backup for a date it does not have is
     refused instead of deleting the whole image.
-  * [linbo] Broken images are skipped in the manifest; devices without a
-    password are accepted.
+  * [linbo] Broken images are skipped in the manifest.
+  * [devices] The credential lookup handles devices that have never joined
+    the domain.
   * [groups] An lmngroup can take schoolclasses and projects as members.
 
  -- Lukas Lukic-Spitznagel <lukas.spitznagel@netzint.de>  Mon, 14 Dec 2026 12:43:03 +0100
